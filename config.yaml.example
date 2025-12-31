@@ -1,0 +1,205 @@
+# Al-Muhami Voice Agent - Provider Configuration Examples
+#
+# This file shows various provider configuration examples.
+# Copy sections to config.yaml to use them.
+#
+# API keys are stored in .env - DO NOT add them here!
+
+# ==============================================================================
+# Example 1: Default Configuration (OpenAI + Deepgram + ElevenLabs)
+# ==============================================================================
+version: "1.0"
+
+providers:
+  llm:
+    primary:
+      name: "openai"
+      model: "gpt-4o"
+      temperature: 0.7
+
+  stt:
+    primary:
+      name: "deepgram"
+      model: "nova-2-general"
+      language: "multi"
+      smart_format: true
+      punctuate: true
+
+  tts:
+    primary:
+      name: "elevenlabs"
+      model: "eleven_turbo_v2_5"
+
+
+# ==============================================================================
+# Example 2: Cost-Optimized (Groq + Deepgram + ElevenLabs)
+# Groq offers faster, cheaper inference with Llama models
+# ==============================================================================
+# version: "1.0"
+#
+# providers:
+#   llm:
+#     primary:
+#       name: "groq"
+#       model: "llama-3.1-70b-versatile"  # Fast and capable
+#       temperature: 0.7
+#
+#   stt:
+#     primary:
+#       name: "deepgram"
+#       model: "nova-2-general"
+#       language: "multi"
+#       smart_format: true
+#       punctuate: true
+#
+#   tts:
+#     primary:
+#       name: "elevenlabs"
+#       model: "eleven_turbo_v2_5"
+#
+# Required in .env:
+# GROQ_API_KEY=your_groq_api_key_here
+
+
+# ==============================================================================
+# Example 3: Alternative Stack (Anthropic + AssemblyAI + Cartesia)
+# Premium stack with Claude, AssemblyAI, and Cartesia voices
+# ==============================================================================
+# version: "1.0"
+#
+# providers:
+#   llm:
+#     primary:
+#       name: "anthropic"
+#       model: "claude-3-5-sonnet-20241022"
+#       temperature: 0.7
+#
+#   stt:
+#     primary:
+#       name: "assemblyai"
+#       model: "universal-streaming-multilingual"
+#       language: "en"
+#
+#   tts:
+#     primary:
+#       name: "cartesia"
+#       model: "sonic-3"
+#       voice: "f786b574-daa5-4673-aa0c-cbe3e8534c02"
+#
+# Required in .env:
+# ANTHROPIC_API_KEY=your_anthropic_api_key_here
+# ASSEMBLYAI_API_KEY=your_assemblyai_api_key_here
+# CARTESIA_API_KEY=your_cartesia_api_key_here
+
+
+# ==============================================================================
+# Example 4: With Fallback Providers (High Availability)
+# If primary LLM fails, automatically switches to fallback
+# ==============================================================================
+# version: "1.0"
+#
+# providers:
+#   llm:
+#     primary:
+#       name: "openai"
+#       model: "gpt-4o"
+#       temperature: 0.7
+#     fallback:
+#       name: "groq"
+#       model: "llama-3.1-70b-versatile"
+#       temperature: 0.7
+#
+#   stt:
+#     primary:
+#       name: "deepgram"
+#       model: "nova-2-general"
+#       language: "multi"
+#       smart_format: true
+#       punctuate: true
+#     fallback:
+#       name: "assemblyai"
+#       model: "universal-streaming-multilingual"
+#       language: "en"
+#
+#   tts:
+#     primary:
+#       name: "elevenlabs"
+#       model: "eleven_turbo_v2_5"
+#     fallback:
+#       name: "cartesia"
+#       model: "sonic-3"
+#       voice: "f786b574-daa5-4673-aa0c-cbe3e8534c02"
+#
+# Required in .env:
+# OPENAI_API_KEY=...
+# GROQ_API_KEY=...
+# DEEPGRAM_API_KEY=...
+# ASSEMBLYAI_API_KEY=...
+# ELEVENLABS_API_KEY=...
+# CARTESIA_API_KEY=...
+
+
+# ==============================================================================
+# Example 5: All OpenAI Stack
+# Use OpenAI for everything (LLM, STT via Whisper, TTS)
+# ==============================================================================
+# version: "1.0"
+#
+# providers:
+#   llm:
+#     primary:
+#       name: "openai"
+#       model: "gpt-4o"
+#       temperature: 0.7
+#
+#   stt:
+#     primary:
+#       name: "openai"
+#       model: "whisper-1"
+#       language: "en"
+#
+#   tts:
+#     primary:
+#       name: "openai"
+#       model: "tts-1"
+#       voice: "alloy"  # Options: alloy, echo, fable, onyx, nova, shimmer
+#
+# Note: Requires livekit-agents[openai] (already installed)
+
+
+# ==============================================================================
+# Supported Providers
+# ==============================================================================
+#
+# LLM (Large Language Models):
+#   - openai: GPT-4o, GPT-4-turbo, GPT-3.5-turbo
+#   - groq: llama-3.1-70b-versatile, mixtral-8x7b-32768, etc.
+#   - anthropic: claude-3-5-sonnet, claude-3-opus, etc.
+#
+# STT (Speech-to-Text):
+#   - deepgram: nova-2-general, nova-2-phonecall, etc.
+#   - assemblyai: universal-streaming-multilingual, etc.
+#   - openai: whisper-1
+#
+# TTS (Text-to-Speech):
+#   - elevenlabs: eleven_turbo_v2_5, eleven_multilingual_v2, etc.
+#   - cartesia: sonic-3, etc.
+#   - openai: tts-1, tts-1-hd
+#
+# ==============================================================================
+# Installation
+# ==============================================================================
+#
+# To use a provider, you must:
+# 1. Install the package: uv add 'livekit-agents[provider-name]'
+# 2. Add API key to .env: PROVIDER_API_KEY=your_key_here
+# 3. Update this config file
+# 4. Restart the agent
+#
+# Examples:
+#   uv add 'livekit-agents[groq]'
+#   uv add 'livekit-agents[assemblyai]'
+#   uv add 'livekit-agents[cartesia]'
+#   uv add 'livekit-agents[anthropic]'
+#
+# ==============================================================================

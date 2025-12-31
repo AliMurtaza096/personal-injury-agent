@@ -1,0 +1,46 @@
+# Al-Muhami Voice Agent - Provider Configuration
+#
+# This file controls which AI providers are used for different services.
+# API keys are stored in .env - DO NOT add them here!
+#
+# To switch providers:
+# 1. Edit this file to change provider names/models
+# 2. Add required API keys to .env (e.g., GROQ_API_KEY)
+# 3. Install provider package: uv add 'livekit-agents[provider-name]'
+# 4. Restart the agent
+#
+# See config.yaml.example for more examples and fallback configurations.
+
+
+version: "1.0"
+
+providers:
+  # Large Language Model (LLM)
+  # Controls the conversational AI brain
+  llm:
+    primary:
+      name: "openai"              # Provider: openai, groq, anthropic
+      model: "gpt-4o"             # Model identifier
+      temperature: 0.7            # Response randomness (0.0-1.0)
+
+    # Optional: Fallback provider if primary fails
+    # fallback:
+    #   name: "groq"
+    #   model: "llama-3.1-70b-versatile"
+    #   temperature: 0.7
+
+  # Speech-to-Text (STT)
+  # Converts caller speech to text
+  stt:
+    primary:
+      name: "groq"                      # Provider: groq, deepgram, assemblyai
+      model: "whisper-large-v3"   # Groq Whisper model (supports 90+ languages including Arabic)
+      # Note: detect_language=True is enabled in code, so Whisper auto-detects the language
+
+  # Text-to-Speech (TTS)
+  # Converts agent responses to speech
+  tts:
+    primary:
+      name: "elevenlabs"          # Provider: elevenlabs, cartesia, openai
+      model: "eleven_turbo_v2_5"  # Model identifier
+      # voice_id is loaded from ELEVENLABS_VOICE_ID in .env

@@ -1,0 +1,17 @@
+# Environment files with secrets
+.env
+
+# Common ignore patterns
+*.log
+node_modules/
+__pycache__/
+.git/
+.idea/
+venv/
+.venv/*
+codedump.txt
+.claudeignore
+# ngrok
+ngrok/
+start-docs/
+voice-agent-exercise-Ali-main/
