@@ -38,12 +38,13 @@ class IntakeAssistant(Agent):
     - Support for English, Spanish, and Arabic
     """
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, session_logger=None) -> None:
         """
         Initialize the Intake Assistant.
 
         Args:
             settings: Application settings with API keys and configuration
+            session_logger: Optional SessionLogger for this session
         """
         # Initialize with English system prompt by default
         initial_prompts = get_prompts_for_language("en")
@@ -52,6 +53,10 @@ class IntakeAssistant(Agent):
         self.settings = settings
         self.state = IntakeState()
 
+        # Set session logger
+        if session_logger:
+            self.state.session_logger = session_logger
+
         # Language detection state
         self._pending_detected_language: Optional[str] = None
         self._current_prompts = initial_prompts
@@ -59,6 +64,11 @@ class IntakeAssistant(Agent):
         logger.info(
             f"Initialized IntakeAssistant with default language: {settings.default_language}"
         )
+
+        if self.state.session_logger:
+            self.state.session_logger.log_info(
+                f"Initialized IntakeAssistant with default language: {settings.default_language}"
+            )
 
     async def stt_node(
         self,
@@ -85,55 +95,44 @@ class IntakeAssistant(Agent):
                 if event.alternatives and len(event.alternatives) > 0:
                     speech_data = event.alternatives[0]
 
-                    # Debug: Log what we received from STT
+                    # Get transcript text
                     transcript_text = speech_data.text if hasattr(speech_data, 'text') else str(speech_data)
 
-                    # Debug: Log all attributes of speech_data to find language
-                    logger.debug(f"speech_data attributes: {dir(speech_data)}")
-                    logger.debug(f"speech_data type: {type(speech_data)}")
+                    # Log user transcript IMMEDIATELY
+                    if self.state.session_logger:
+                        self.state.session_logger.log_user_transcript(transcript_text)
 
                     # Try to get language from various possible locations
                     detected_lang = None
 
-                    # Try speech_data.language - log the actual value
+                    # Try speech_data.language
                     if hasattr(speech_data, "language"):
                         lang_value = speech_data.language
-                        logger.debug(f"speech_data.language value: '{lang_value}' (type: {type(lang_value)})")
                         if lang_value:  # Not empty
                             detected_lang = lang_value
-                            logger.debug(f"Found language in speech_data.language: {detected_lang}")
 
                     # Try event.language (sometimes at event level)
                     elif hasattr(event, "language") and event.language:
                         detected_lang = event.language
-                        logger.debug(f"Found language in event.language: {detected_lang}")
 
                     # Try getting from metadata or other fields
                     elif hasattr(speech_data, "metadata") and speech_data.metadata:
-                        logger.debug(f"speech_data.metadata: {speech_data.metadata}")
                         if isinstance(speech_data.metadata, dict) and "language" in speech_data.metadata:
                             detected_lang = speech_data.metadata["language"]
-                            logger.debug(f"Found language in metadata: {detected_lang}")
 
                     if detected_lang:
                         # Only store if language not yet locked
                         if not self.state.language_locked:
                             self._pending_detected_language = detected_lang
                             logger.info(
-                                f"STT Event - Language: '{detected_lang}', "
-                                f"Transcript: '{transcript_text}', "
+                                f"STT detected language: '{detected_lang}', "
                                 f"Locked: {self.state.language_locked}"
                             )
-                    else:
-                        logger.warning(
-                            f"STT Event - No language detected in speech_data, "
-                            f"Transcript: '{transcript_text}'"
-                        )
 
             yield event
 
     async def on_user_turn_completed(
-        self, turn_ctx: ChatContext, new_message: ChatMessage
+        self, _turn_ctx: ChatContext, new_message: ChatMessage
     ) -> None:
         """
         Called after each user turn completes. Handles language detection on first turn.
@@ -145,6 +144,11 @@ class IntakeAssistant(Agent):
             turn_ctx: Chat context with conversation history
             new_message: The new message from the user
         """
+        # Log EOU detection end (user stopped speaking)
+        if self.state.session_logger:
+            self.state.session_logger.log_eou_start()
+            self.state.session_logger.log_eou_end()
+
         # Only process if language not yet locked
         if not self.state.language_locked:
             # Get message text (text_content is a property, not a method)
@@ -288,15 +292,48 @@ class IntakeAssistant(Agent):
             await self.update_instructions(prompts["system_prompt"])
             logger.debug(f"Updated agent instructions to {self.state.language}")
 
+        # Collect response text for logging
+        response_text = ""
+
         # Continue with default LLM processing
         async for chunk in Agent.default.llm_node(self, chat_ctx, tools, model_settings):
+            # Collect text chunks for logging
+            if hasattr(chunk, 'content') and chunk.content:
+                response_text += chunk.content
             yield chunk
+
+        # Log assistant transcript IMMEDIATELY
+        if self.state.session_logger and response_text:
+            self.state.session_logger.log_assistant_transcript(response_text)
+            # End the current turn and write metrics
+            self.state.session_logger.end_current_turn()
+
+    async def tts_node(self, text: str, model_settings):
+        """
+        Override TTS node to track TTS timing.
+
+        Args:
+            text: Text to synthesize
+            model_settings: TTS model settings
+
+        Yields:
+            Audio frames
+        """
+        # Continue with default TTS processing
+        async for audio_frame in Agent.default.tts_node(self, text, model_settings):
+            yield audio_frame
 
     async def on_exit(self) -> None:
         """Called when the agent exits the session."""
+        from datetime import timezone
+
         logger.info("Agent exited session")
         logger.info(
-            f"Session duration: {datetime.utcnow() - self.state.session_start_time}"
+            f"Session duration: {datetime.now(timezone.utc) - self.state.session_start_time}"
         )
         logger.info(f"Language used: {self.state.language}")
         logger.info(f"Language locked: {self.state.language_locked}")
+
+        # Close session logger
+        if self.state.session_logger:
+            self.state.session_logger.close_session(language=self.state.language)

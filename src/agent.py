@@ -65,8 +65,12 @@ async def entrypoint(ctx: JobContext) -> None:
         turn_detection=MultilingualModel(),
     )
 
+    # Create session logger with unique session ID
+    from .utils.session_logger import SessionLogger
+    session_logger = SessionLogger(room_name=ctx.room.name)
+
     # Create the intake assistant
-    assistant = IntakeAssistant(settings)
+    assistant = IntakeAssistant(settings, session_logger=session_logger)
 
     # Start the session - this accepts the job
     await session.start(
@@ -75,6 +79,7 @@ async def entrypoint(ctx: JobContext) -> None:
     )
 
     logger.info(f"Agent session started for room: {ctx.room.name}")
+    session_logger.log_info(f"Agent session started for room: {ctx.room.name}")
 
     # Generate the initial greeting in English (before language detection)
     initial_greeting = get_initial_greeting("en")

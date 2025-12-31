@@ -4,6 +4,7 @@ Utility functions and helpers for Al-Muhami Voice AI.
 Contains data validation, state management, and helper functions.
 """
 
+from .session_logger import SessionLogger
 from .state import IntakeState
 from .validators import (
     categorize_injury,
@@ -16,6 +17,7 @@ from .validators import (
 
 __all__ = [
     "IntakeState",
+    "SessionLogger",
     "parse_date",
     "normalize_location",
     "categorize_injury",

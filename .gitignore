@@ -3,6 +3,7 @@
 
 # Common ignore patterns
 *.log
+logs/
 node_modules/
 __pycache__/
 .git/
@@ -15,3 +16,4 @@ codedump.txt
 ngrok/
 start-docs/
 voice-agent-exercise-Ali-main/
+V8
